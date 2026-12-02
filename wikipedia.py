@@ -17,7 +17,13 @@ class SearchResults:
         query = data.get("query")
         if not isinstance(query, dict):
             raise ValueError("В ответе нет результатов поиска.")
-        self.options = self.read_articles(query.get("search", []))
+        self.exact = None
+        pages = self.read_articles(query.get("pages", []))
+        if len(pages) == 1:
+            self.exact = pages[0]
+        self.options = self.read_articles(query.get("prefixsearch", []))
+        if not self.options:
+            self.options = self.read_articles(query.get("search", []))
 
     def read_articles(self, rows):
         if not isinstance(rows, list):
@@ -40,11 +46,14 @@ class WikipediaClient:
             ("action", "query"),
             ("format", "json"),
             ("formatversion", 2),
-            ("list", "search"),
-            ("srsearch", text),
-            ("srnamespace", 0),
-            ("srlimit", 5),
+            ("list", "prefixsearch|search"),
+            ("pssearch", text), ("psprofile", "fuzzy"),
+            ("psnamespace", 0), ("pslimit", 5),
+            ("srsearch", text), ("srnamespace", 0), ("srlimit", 5),
+            ("redirects", 1),
         ]
+        if "|" not in text:
+            params.append(("titles", text))
         url = "https://ru.wikipedia.org/w/api.php?" + urlencode(params)
         request = Request(url)
         request.add_header(

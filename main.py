@@ -1,4 +1,5 @@
 from console import Console
+from wikipedia import WikipediaClient
 
 
 def main() -> None:
@@ -9,6 +10,7 @@ def main() -> None:
         return
     if query is not None:
         print(f"Поисковый запрос: {query}")
+        print(WikipediaClient().search(query))
 
 
 if __name__ == "__main__":

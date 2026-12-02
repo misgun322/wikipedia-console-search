@@ -1,5 +1,37 @@
+import json
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
+
+
+class Article:
+    def __init__(self, number, title):
+        self.number = number
+        self.title = title
+
+
+class SearchResults:
+    def __init__(self, response):
+        data = json.loads(response)
+        if not isinstance(data, dict) or "error" in data:
+            raise ValueError("Википедия сообщила об ошибке.")
+        query = data.get("query")
+        if not isinstance(query, dict):
+            raise ValueError("В ответе нет результатов поиска.")
+        self.options = self.read_articles(query.get("search", []))
+
+    def read_articles(self, rows):
+        if not isinstance(rows, list):
+            raise ValueError("Ожидался список статей.")
+        articles = []
+        for row in rows:
+            if not isinstance(row, dict):
+                raise ValueError("Некорректная запись о статье.")
+            number = row.get("pageid")
+            title = row.get("title")
+            if row.get("ns") == 0 and type(number) is int and number > 0:
+                if isinstance(title, str) and title.strip():
+                    articles.append(Article(number, title))
+        return articles
 
 
 class WikipediaClient:
@@ -19,4 +51,4 @@ class WikipediaClient:
             "User-Agent", "WikipediaConsoleSearch/1.0 (https://github.com/misgun322)"
         )
         with urlopen(request, timeout=10) as response:
-            return response.read().decode("utf-8")
+            return SearchResults(response.read())

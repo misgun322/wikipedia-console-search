@@ -3,14 +3,26 @@ from wikipedia import WikipediaClient
 
 
 def main() -> None:
+    console = Console()
+    client = WikipediaClient()
     try:
-        query = Console().read_query()
+        while True:
+            query = console.read_query()
+            if query is None:
+                return
+            try:
+                results = client.search(query)
+            except ValueError:
+                print("Не удалось прочитать ответ Википедии.")
+                continue
+            if not results.options:
+                print("Статьи не найдены.")
+                continue
+            article = console.choose_article(results.options)
+            if article is not None:
+                print(f"Вы выбрали: {article.title}")
     except (EOFError, KeyboardInterrupt):
         print()
-        return
-    if query is not None:
-        print(f"Поисковый запрос: {query}")
-        print(WikipediaClient().search(query))
 
 
 if __name__ == "__main__":
